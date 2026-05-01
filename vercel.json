@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/app.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "frontend/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "assets/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "rewrites": [
+    { "source": "/register", "destination": "backend/app.py" },
+    { "source": "/login", "destination": "backend/app.py" },
+    { "source": "/chats", "destination": "backend/app.py" },
+    { "source": "/chats/(.*)", "destination": "backend/app.py" },
+    { "source": "/chat/(.*)", "destination": "backend/app.py" },
+    { "source": "/documents", "destination": "backend/app.py" },
+    { "source": "/documents/(.*)", "destination": "backend/app.py" },
+    { "source": "/upload", "destination": "backend/app.py" },
+    { "source": "/history", "destination": "backend/app.py" },
+    { "source": "/assets/(.*)", "destination": "/assets/$1" },
+    { "source": "/(.*)", "destination": "/frontend/$1" }
+  ]
+}

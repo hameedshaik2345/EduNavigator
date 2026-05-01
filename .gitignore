@@ -1,0 +1,9 @@
+__pycache__/
+.env
+temp/
+uploads/
+*.pyc
+.vscode/
+.idea/
+node_modules/
+.vercel
