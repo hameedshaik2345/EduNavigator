@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 import PyPDF2
 from docx import Document
-from sentence_transformers import SentenceTransformer
+import requests
 from backend.database import chunks_collection, documents_collection
 from bson import ObjectId
 from datetime import datetime
@@ -10,9 +10,27 @@ from groq import Groq
 
 load_dotenv()
 
-# Load models once
-model = SentenceTransformer('all-MiniLM-L6-v2')
+# Configuration for Remote Embeddings (HuggingFace Inference API)
+# Model 'all-MiniLM-L6-v2' is small and fast
+HF_API_URL = "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2"
+HF_TOKEN = os.getenv("HF_TOKEN") # Add this to your .env
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+def get_embedding(text):
+    """Fetch embeddings from HuggingFace Inference API"""
+    headers = {"Authorization": f"Bearer {HF_TOKEN}"} if HF_TOKEN else {}
+    payload = {"inputs": text}
+    try:
+        response = requests.post(HF_API_URL, headers=headers, json=payload)
+        if response.status_code == 200:
+            return response.json()
+        else:
+            print(f"HF Error: {response.status_code} - {response.text}")
+            return [0.0] * 384 # Fallback
+    except Exception as e:
+        print(f"Embedding API Error: {e}")
+        return [0.0] * 384
+
 
 def process_document(file_path, filename, subject, owner_email, chat_id=None):
     """
@@ -57,7 +75,7 @@ def process_document(file_path, filename, subject, owner_email, chat_id=None):
         chunk_size = 500
         for i in range(0, len(text), chunk_size):
             chunk_text = text[i:i+chunk_size]
-            embedding = model.encode(chunk_text).tolist()
+            embedding = get_embedding(chunk_text)
             chunks.append({
                 "document_id": doc_id,
                 "text": chunk_text,
@@ -80,7 +98,7 @@ def query_system(question, chat_id=None):
     Filters in Python to avoid MongoDB index requirement on chat_id.
     """
     try:
-        query_vector = model.encode(question).tolist()
+        query_vector = get_embedding(question)
         
         pipeline = [
             {
